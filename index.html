@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalculaBot — Descuentos Personalizados</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c28;
+    --border: #2a2a3a;
+    --accent: #7c5cfc;
+    --accent2: #00e5b0;
+    --accent3: #ff6b6b;
+    --text: #e8e8f0;
+    --text2: #8888a8;
+    --text3: #555570;
+    --badge-bank: #1a1a3a;
+    --badge-wallet: #0d2a1a;
+    --badge-club: #2a1a00;
+    --badge-seniors: #2a0a1a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── Background ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 20% -10%, rgba(124,92,252,.15) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 50% at 80% 110%, rgba(0,229,176,.1) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── Header ─── */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(20px);
+    background: rgba(10,10,15,.85);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .logo { font-family: 'Syne', sans-serif; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; }
+  .logo span { color: var(--accent2); }
+  .badge-personalized {
+    margin-left: auto;
+    font-size: .7rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: .25rem .65rem;
+    border-radius: 20px;
+    background: rgba(124,92,252,.15);
+    border: 1px solid rgba(124,92,252,.3);
+    color: var(--accent);
+    display: none;
+  }
+  .badge-personalized.visible { display: block; }
+
+  /* ─── Setup Banner ─── */
+  #setup-banner {
+    position: relative;
+    z-index: 1;
+    margin: 1.5rem 1.5rem 0;
+    border-radius: 16px;
+    border: 1px solid rgba(124,92,252,.4);
+    background: linear-gradient(135deg, rgba(124,92,252,.12) 0%, rgba(0,229,176,.06) 100%);
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: border-color .2s, transform .15s;
+  }
+  #setup-banner:hover { border-color: rgba(124,92,252,.7); transform: translateY(-1px); }
+  .banner-top { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+  .banner-icon { font-size: 1.5rem; }
+  .banner-title { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; }
+  .banner-sub { color: var(--text2); font-size: .85rem; line-height: 1.5; }
+  .banner-cta {
+    margin-top: .9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--accent2);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+
+  /* ─── Modal ─── */
+  #modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.75);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  #modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 680px;
+    max-height: 90vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: modalIn .25s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes modalIn { from { opacity:0; transform:scale(.94) translateY(8px); } }
+
+  .modal-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800; }
+  .modal-close {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .15s, color .15s;
+  }
+  .modal-close:hover { background: var(--surface2); color: var(--text); }
+
+  .modal-body { overflow-y: auto; padding: 1.5rem; flex: 1; }
+  .modal-body::-webkit-scrollbar { width: 6px; }
+  .modal-body::-webkit-scrollbar-track { background: transparent; }
+  .modal-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .section-label {
+    font-size: .7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--text3);
+    margin-bottom: .8rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .chips-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: 1.5rem;
+  }
+  .chip {
+    padding: .4rem .85rem;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text2);
+    font-size: .8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+    user-select: none;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--text); }
+  .chip.active {
+    background: rgba(124,92,252,.2);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .chip.active-green {
+    background: rgba(0,229,176,.15);
+    border-color: var(--accent2);
+    color: var(--accent2);
+    font-weight: 600;
+  }
+  .chip.active-orange {
+    background: rgba(255,170,50,.15);
+    border-color: #ffaa32;
+    color: #ffaa32;
+    font-weight: 600;
+  }
+
+  .modal-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+  }
+  .selected-count { font-size: .8rem; color: var(--text2); flex: 1; }
+  .selected-count strong { color: var(--accent2); }
+  .btn-primary {
+    padding: .65rem 1.5rem;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+  }
+  .btn-primary:hover { opacity: .9; transform: translateY(-1px); }
+  .btn-secondary {
+    padding: .65rem 1.2rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--text2);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .85rem;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .btn-secondary:hover { background: var(--surface2); color: var(--text); }
+
+  /* ─── Main layout ─── */
+  main {
+    position: relative;
+    z-index: 1;
+    padding: 1.5rem;
+  }
+
+  /* ─── Profile strip ─── */
+  #profile-strip {
+    display: none;
+    margin-bottom: 1.25rem;
+    padding: .9rem 1.1rem;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+  }
+  #profile-strip.visible { display: flex; }
+  .profile-label { font-size: .75rem; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: .07em; margin-right: .25rem; }
+  .profile-chip {
+    font-size: .75rem;
+    padding: .2rem .6rem;
+    border-radius: 12px;
+    background: rgba(124,92,252,.15);
+    border: 1px solid rgba(124,92,252,.25);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .edit-profile-btn {
+    margin-left: auto;
+    font-size: .75rem;
+    color: var(--text3);
+    cursor: pointer;
+    background: none;
+    border: none;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    transition: color .15s;
+  }
+  .edit-profile-btn:hover { color: var(--text2); }
+
+  /* ─── Tabs ─── */
+  .tabs {
+    display: flex;
+    gap: .25rem;
+    margin-bottom: 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: .3rem;
+  }
+  .tab {
+    flex: 1;
+    padding: .6rem;
+    text-align: center;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--text2);
+    cursor: pointer;
+    border-radius: 9px;
+    transition: background .15s, color .15s;
+  }
+  .tab.active { background: var(--accent); color: #fff; }
+
+  /* ─── Day selector ─── */
+  .day-row {
+    display: flex;
+    gap: .4rem;
+    margin-bottom: 1.25rem;
+    overflow-x: auto;
+    padding-bottom: .25rem;
+  }
+  .day-row::-webkit-scrollbar { display: none; }
+  .day-btn {
+    flex-shrink: 0;
+    padding: .45rem .9rem;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text2);
+    font-size: .8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .day-btn:hover { border-color: var(--accent); color: var(--text); }
+  .day-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .day-btn.today { border-color: var(--accent2); }
+  .day-btn.today:not(.active) { color: var(--accent2); }
+
+  /* ─── Cards ─── */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .section-title .pill {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .65rem;
+    padding: .15rem .5rem;
+    border-radius: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+  .pill-personal { background: rgba(0,229,176,.15); color: var(--accent2); border: 1px solid rgba(0,229,176,.3); }
+  .pill-all { background: rgba(136,136,168,.1); color: var(--text3); border: 1px solid var(--border); }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: .75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .deal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1rem;
+    transition: transform .15s, border-color .2s, box-shadow .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .deal-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px;
+    height: 100%;
+    background: var(--border);
+    transition: background .2s;
+  }
+  .deal-card.personal { border-color: rgba(0,229,176,.25); }
+  .deal-card.personal::before { background: var(--accent2); }
+  .deal-card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,.3); border-color: rgba(124,92,252,.3); }
+
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; margin-bottom: .65rem; }
+  .card-market { font-weight: 700; font-size: .9rem; }
+  .card-pct {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--accent2);
+    line-height: 1;
+  }
+  .card-service { font-size: .8rem; color: var(--text2); margin-bottom: .4rem; }
+  .card-tope { font-size: .73rem; color: var(--text3); }
+  .card-day { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--text3); margin-top: .5rem; }
+  .personal-tag {
+    position: absolute;
+    top: .6rem; right: .6rem;
+    font-size: .6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    padding: .15rem .4rem;
+    border-radius: 6px;
+    background: rgba(0,229,176,.15);
+    color: var(--accent2);
+    border: 1px solid rgba(0,229,176,.25);
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: var(--text3);
+  }
+  .empty-state .icon { font-size: 2.5rem; margin-bottom: .75rem; }
+  .empty-state p { font-size: .9rem; line-height: 1.6; }
+  .empty-state button {
+    margin-top: 1rem;
+    padding: .6rem 1.25rem;
+    border-radius: 10px;
+    border: 1px solid var(--accent);
+    background: rgba(124,92,252,.1);
+    color: var(--accent);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Fuel tab */
+  .fuel-section { margin-bottom: 1.5rem; }
+  .fuel-title { font-weight: 700; font-size: .9rem; margin-bottom: .65rem; display: flex; align-items: center; gap: .5rem; }
+  .fuel-emoji { font-size: 1.1rem; }
+  .fuel-table { width: 100%; border-collapse: collapse; }
+  .fuel-table th { font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--text3); font-weight: 600; padding: .4rem .6rem; text-align: left; border-bottom: 1px solid var(--border); }
+  .fuel-table td { font-size: .82rem; padding: .55rem .6rem; border-bottom: 1px solid rgba(255,255,255,.04); }
+  .fuel-table tr.personal-row { background: rgba(0,229,176,.04); }
+  .fuel-table tr.personal-row td:first-child { color: var(--accent2); font-weight: 600; }
+  .fuel-pct { font-weight: 700; color: var(--accent2); }
+  .no-data { font-size: .82rem; color: var(--text3); padding: .6rem; }
+
+  /* Tooltip */
+  .info-tag { cursor: help; color: var(--text3); font-size: .8rem; }
+
+  /* Scrolltop */
+  .scroll-hint {
+    text-align: center;
+    color: var(--text3);
+    font-size: .75rem;
+    padding: 2rem 0 1rem;
+    letter-spacing: .05em;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">calcula<span>bot</span></div>
+  <div class="badge-personalized" id="personalized-badge">✦ Personalizado</div>
+</header>
+
+<!-- Setup Banner -->
+<div id="setup-banner" onclick="openModal()">
+  <div class="banner-top">
+    <span class="banner-icon">🎯</span>
+    <span class="banner-title">Configurá tu perfil de descuentos</span>
+  </div>
+  <p class="banner-sub">Decinos qué bancos, billeteras y servicios tenés, y te mostramos solo las promos que te sirven — destacadas y arriba.</p>
+  <div class="banner-cta">Empezar configuración →</div>
+</div>
+
+<!-- Modal -->
+<div id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🎯 Mis bancos y servicios</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:.85rem;color:var(--text2);margin-bottom:1.25rem;line-height:1.6;">
+        Seleccioná todos los bancos, billeteras y programas que tenés. Solo verás destacadas las promos que podés usar.
+      </p>
+
+      <div class="section-label">🏦 Bancos</div>
+      <div class="chips-grid" id="chips-bancos"></div>
+
+      <div class="section-label">📱 Billeteras Digitales</div>
+      <div class="chips-grid" id="chips-billeteras"></div>
+
+      <div class="section-label">🃏 Tarjetas y Clubes</div>
+      <div class="chips-grid" id="chips-clubes"></div>
+
+      <div class="section-label">👴 Beneficios Especiales</div>
+      <div class="chips-grid" id="chips-especiales"></div>
+    </div>
+    <div class="modal-footer">
+      <div class="selected-count">
+        <strong id="count-selected">0</strong> servicios seleccionados
+      </div>
+      <button class="btn-secondary" onclick="clearSelection()">Limpiar</button>
+      <button class="btn-primary" onclick="saveAndClose()">Guardar perfil</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <!-- Profile strip -->
+  <div id="profile-strip">
+    <span class="profile-label">Mi perfil:</span>
+    <div id="profile-chips-container" style="display:flex;flex-wrap:wrap;gap:.4rem;flex:1;"></div>
+    <button class="edit-profile-btn" onclick="openModal()">Editar</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('supermercados',this)">🛒 Supermercados</div>
+    <div class="tab" onclick="switchTab('combustibles',this)">⛽ Combustibles</div>
+  </div>
+
+  <!-- Supermercados Tab -->
+  <div id="tab-supermercados">
+    <div class="day-row" id="day-row"></div>
+    <div id="deals-container"></div>
+  </div>
+
+  <!-- Combustibles Tab -->
+  <div id="tab-combustibles" style="display:none">
+    <div class="day-row" id="day-row-fuel"></div>
+    <div id="fuel-container"></div>
+  </div>
+
+  <div class="scroll-hint">Los descuentos pueden variar · Verificar condiciones en cada establecimiento</div>
+</main>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const SERVICES = {
+  bancos: [
+    'Banco Ciudad','Banco Nación','Banco Patagonia','Banco Santa Fe',
+    'Hipotecario','ICBC','Columbia','Comafi','Galicia (MODO)',
+    'Santander (QR)','MODO Supervielle','Nación','Bco del Sol (MODO)',
+    'Supervielle (Jubilados)','Credicoop','Macro','Brubank','Brubank Ultra',
+    'Galicia','Patagonia'
+  ],
+  billeteras: [
+    'Mercado Pago','Mercado Pago QR (NOA)','Cuenta DNI','Personal Pay',
+    'Uala','Naranja X','Naranja X (Plan Turbo)','Naranja X (sin plan)',
+    'Naranja X Plan Turbo','MODO','Prex','App Puma'
+  ],
+  clubes: [
+    'Club LA NACIÓN','Carrefour Banco','Cuenta Digital Carrefour',
+    'Mi Carrefour','Comunidad Coto','Clarín 365','Clarín 365 + Cencopay',
+    'Cencopay (Online)','Tarjeta Sol','Tarjeta Marcos Juárez','Visa NFC',
+    'Ciudadanía Porteña'
+  ],
+  especiales: [
+    'ANSES','Jubilados +60','Jubilados +60 + Cencopay','Cuenta DNI (Jubilados)',
+    'JUBILADOS Y PENSIONADOS','Supervielle (Jubilados)'
+  ]
+};
+
+const DAYS = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+
+// Supermercado deals: [dia, supermercado, servicio, descuento, tope]
+const DEALS = [
+  // Lunes
+  ['Lunes','Coto','Banco Ciudad',25,'Tope $10.000/semana'],
+  ['Lunes','Coto','ANSES',10,'Sin tope'],
+  ['Lunes','Carrefour','Club LA NACIÓN',15,'Sin tope'],
+  ['Lunes','Carrefour','Mi Carrefour',10,'Tope $35.000'],
+  ['Lunes','Carrefour','Carrefour Banco',15,'Sin tope'],
+  ['Lunes','Jumbo','Comafi',25,'Tope $8.000-$15.000'],
+  ['Lunes','Jumbo','Clarín 365 + Cencopay',20,'Sin tope'],
+  ['Lunes','Jumbo','Clarín 365',15,'Sin tope'],
+  ['Lunes','Disco','Comafi',25,'Tope $8.000-$15.000'],
+  ['Lunes','Disco','Clarín 365 + Cencopay',20,'Sin tope'],
+  ['Lunes','Disco','Clarín 365',15,'Sin tope'],
+  ['Lunes','Vea','Comafi',25,'Tope $8.000-$15.000'],
+  ['Lunes','Vea','Clarín 365 + Cencopay',20,'Sin tope'],
+  ['Lunes','Vea','Clarín 365',15,'Sin tope'],
+  ['Lunes','Dia','Columbia',20,'Tope $10.000'],
+  ['Lunes','Dia','Cuenta DNI',10,'Sin tope'],
+  ['Lunes','Dia','ANSES',10,'Tope $2.000'],
+  ['Lunes','Dia','Nación',5,'Tope $5.000/semana'],
+  ['Lunes','Chango Mas','Galicia (MODO)',20,'Tope $25.000'],
+  ['Lunes','Chango Mas','MODO',20,'Tope $25.000'],
+  ['Lunes','Chango Mas','Santander (QR)',20,'Tope $25.000/mes'],
+  ['Lunes','Chango Mas','ANSES',10,'Tope $50.000/mes'],
+  ['Lunes','La Anónima','Mercado Pago',15,'Sin tope'],
+  ['Lunes','La Anónima','Jubilados +60',10,'Sin tope'],
+  // Martes
+  ['Martes','Coto','MODO',20,'Tope $25.000/mes, mín $60.000'],
+  ['Martes','Coto','MODO Supervielle',25,'Tope $30.000/mes, mín $60.000'],
+  ['Martes','Coto','Naranja X Plan Turbo',25,'Tope $8.000/semana'],
+  ['Martes','Coto','Ciudadanía Porteña',15,'Sin tope'],
+  ['Martes','Coto','ANSES',10,'Sin tope'],
+  ['Martes','Carrefour','Carrefour Banco',20,'Sin tope'],
+  ['Martes','Carrefour','Mi Carrefour',10,'Tope $35.000'],
+  ['Martes','Carrefour','Club LA NACIÓN',10,'Sin tope'],
+  ['Martes','Jumbo','Naranja X',30,'Tope $15.000/semana'],
+  ['Martes','Jumbo','Santander (QR)',20,'Tope $25.000'],
+  ['Martes','Jumbo','Hipotecario',25,'Tope $15.000/mes'],
+  ['Martes','Jumbo','Galicia (MODO)',20,'Tope $25.000'],
+  ['Martes','Jumbo','MODO',20,'Tope $25.000'],
+  ['Martes','Disco','Naranja X',30,'Tope $15.000/semana'],
+  ['Martes','Disco','Hipotecario',25,'Tope $15.000/mes'],
+  ['Martes','Disco','Supervielle (Jubilados)',25,'Tope $25.000/mes'],
+  ['Martes','Vea','Naranja X',30,'Tope $15.000/semana'],
+  ['Martes','Vea','Hipotecario',25,'Tope $15.000/mes'],
+  ['Martes','Vea','Jubilados +60',10,'Sin tope'],
+  ['Martes','Dia','Bco del Sol (MODO)',25,'Tope $10.000/mes'],
+  ['Martes','Dia','Naranja X (Plan Turbo)',25,'Tope $12.000'],
+  ['Martes','Dia','Naranja X',10,'Tope $3.000'],
+  ['Martes','Dia','Nación',5,'Tope $5.000/semana'],
+  ['Martes','Chango Mas','Mercado Pago',15,'Sin tope'],
+  ['Martes','Chango Mas','ANSES',10,'Tope $50.000/mes'],
+  ['Martes','La Anónima','Hipotecario',25,'Tope $10.000/mes'],
+  ['Martes','La Anónima','Jubilados +60',10,'Sin tope'],
+  ['Martes','Makro','Hipotecario',25,'Tope $30.000/mes'],
+  // Miércoles
+  ['Miércoles','Coto','Comunidad Coto',20,'Sin tope'],
+  ['Miércoles','Coto','ANSES',10,'Sin tope'],
+  ['Miércoles','Carrefour','Banco Nación',30,'Tope $12.000'],
+  ['Miércoles','Carrefour','Banco Patagonia',35,'Tope $20.000'],
+  ['Miércoles','Carrefour','Mi Carrefour',10,'Tope $35.000'],
+  ['Miércoles','Carrefour','Cuenta DNI',10,'Sin tope'],
+  ['Miércoles','Carrefour','Carrefour Banco',15,'Sin tope'],
+  ['Miércoles','Carrefour','Club LA NACIÓN',10,'Sin tope'],
+  ['Miércoles','Jumbo','Cencopay (Online)',20,'Sin tope'],
+  ['Miércoles','Disco','Cencopay (Online)',20,'Sin tope'],
+  ['Miércoles','Disco','Jubilados +60',15,'Sin tope'],
+  ['Miércoles','Vea','Cencopay (Online)',20,'Sin tope'],
+  ['Miércoles','Vea','Mercado Pago QR (NOA)',20,'Sin tope'],
+  ['Miércoles','Vea','Jubilados +60',15,'Sin tope'],
+  ['Miércoles','Dia','Mercado Pago',10,'Sin tope'],
+  ['Miércoles','Dia','Cuenta DNI',5,'Tope $5.000/semana'],
+  ['Miércoles','Chango Mas','Banco Nación',30,'Tope $12.000/semana'],
+  ['Miércoles','Chango Mas','ANSES',10,'Tope $50.000/mes'],
+  ['Miércoles','La Anónima','Cuenta DNI',10,'Tope $5.000/semana'],
+  ['Miércoles','Makro','Comafi',20,'Tope $15.000/mes'],
+  // Jueves
+  ['Jueves','Coto','Visa NFC',30,'Sin tope'],
+  ['Jueves','Coto','Columbia',30,'Sin tope'],
+  ['Jueves','Coto','Comafi',25,'Tope $13.000-$18.000'],
+  ['Jueves','Coto','ICBC',20,'Sin tope'],
+  ['Jueves','Coto','Ciudadanía Porteña',15,'Sin tope'],
+  ['Jueves','Coto','JUBILADOS Y PENSIONADOS',15,'No válido online'],
+  ['Jueves','Coto','ANSES',10,'Sin tope'],
+  ['Jueves','Carrefour','Cuenta Digital Carrefour',20,'Tope $10.000'],
+  ['Jueves','Carrefour','Carrefour Banco',20,'Tope $10.000'],
+  ['Jueves','Carrefour','Mercado Pago',15,'Sin tope'],
+  ['Jueves','Carrefour','Club LA NACIÓN',10,'Sin tope'],
+  ['Jueves','Jumbo','Galicia (MODO)',20,'Tope $25.000'],
+  ['Jueves','Jumbo','Santander (QR)',20,'Tope $25.000'],
+  ['Jueves','Jumbo','MODO',20,'Tope $25.000'],
+  ['Jueves','Jumbo','Clarín 365 + Cencopay',20,'Sin tope'],
+  ['Jueves','Jumbo','Tarjeta Sol',20,'Tope $10.000'],
+  ['Jueves','Jumbo','Clarín 365',15,'Sin tope'],
+  ['Jueves','Disco','Clarín 365 + Cencopay',20,'Sin tope'],
+  ['Jueves','Disco','Tarjeta Sol',20,'Tope $10.000'],
+  ['Jueves','Disco','Clarín 365',15,'Sin tope'],
+  ['Jueves','Vea','Clarín 365 + Cencopay',20,'Sin tope'],
+  ['Jueves','Vea','Tarjeta Sol',20,'Tope $10.000'],
+  ['Jueves','Vea','Clarín 365',15,'Sin tope'],
+  ['Jueves','Chango Mas','Cuenta DNI',20,'Sin tope'],
+  ['Jueves','Chango Mas','ANSES',10,'Tope $50.000/mes'],
+  ['Jueves','La Anónima','ICBC',20,'Tope $15.000/semana'],
+  ['Jueves','Makro','Santander (QR)',20,'Tope $20.000/mes'],
+  ['Jueves','Makro','MODO',20,'Tope $20.000/mes'],
+  // Viernes
+  ['Viernes','Carrefour','Cuenta Digital Carrefour',15,'Sin tope'],
+  ['Viernes','Carrefour','Carrefour Banco',15,'Sin tope'],
+  ['Viernes','Carrefour','Club LA NACIÓN',10,'Sin tope'],
+  ['Viernes','Dia','Galicia (MODO)',20,'Tope $20.000'],
+  ['Viernes','Dia','MODO',20,'Tope $20.000'],
+  ['Viernes','Dia','Santander (QR)',20,'Tope $20.000/mes'],
+  ['Viernes','Dia','Columbia',20,'Tope $10.000'],
+  ['Viernes','Dia','Nación',5,'Tope $5.000/semana'],
+  ['Viernes','Disco','Santander (QR)',20,'Tope $25.000/mes'],
+  ['Viernes','Disco','MODO',20,'Tope $25.000/mes'],
+  ['Viernes','Vea','Santander (QR)',20,'Tope $25.000/mes'],
+  ['Viernes','Vea','MODO',20,'Tope $25.000/mes'],
+  ['Viernes','Chango Mas','Mercado Pago',15,'Sin tope'],
+  ['Viernes','Chango Mas','Cuenta DNI',15,'Sin tope'],
+  ['Viernes','Chango Mas','Personal Pay',15,'Sin tope'],
+  ['Viernes','Chango Mas','Naranja X',15,'Sin tope'],
+  ['Viernes','Chango Mas','Uala',15,'Sin tope'],
+  ['Viernes','Chango Mas','Prex',15,'Sin tope'],
+  ['Viernes','Chango Mas','ANSES',10,'Tope $50.000/mes'],
+  ['Viernes','La Anónima','Banco Santa Fe',30,'Tope $20.000/mes'],
+  ['Viernes','Makro','Mercado Pago',10,'Sin tope'],
+  // Sábado
+  ['Sábado','Coto','Mercado Pago',20,'Sin tope'],
+  ['Sábado','Coto','MODO Supervielle',25,'Tope $15.000'],
+  ['Sábado','Carrefour','Carrefour Banco',15,'Sin tope'],
+  ['Sábado','Carrefour','Cuenta Digital Carrefour',10,'Sin tope'],
+  ['Sábado','Carrefour','Club LA NACIÓN',10,'Sin tope'],
+  ['Sábado','Jumbo','Patagonia',35,'Tope $25.000/mes'],
+  ['Sábado','Disco','Patagonia',35,'Tope $25.000/mes'],
+  ['Sábado','Disco','Santander (QR)',20,'Tope $25.000/mes'],
+  ['Sábado','Disco','MODO',20,'Tope $25.000/mes'],
+  ['Sábado','Vea','Patagonia (Sábados)',35,'Tope $25.000/mes'],
+  ['Sábado','Vea','Santander (QR)',20,'Tope $25.000/mes'],
+  ['Sábado','Vea','MODO',20,'Tope $25.000/mes'],
+  ['Sábado','Dia','Santander (QR)',20,'Tope $20.000/mes'],
+  ['Sábado','Dia','Galicia (MODO)',20,'Tope $25.000'],
+  ['Sábado','Dia','MODO',20,'Tope $20.000'],
+  ['Sábado','Chango Mas','ANSES',10,'Tope $50.000/mes'],
+  ['Sábado','La Anónima','Banco Santa Fe',30,'Tope $20.000/mes'],
+  ['Sábado','Makro','Mercado Pago',10,'Sin tope'],
+  // Domingo
+  ['Domingo','Coto','Mercado Pago',20,'Sin tope'],
+  ['Domingo','Coto','MODO Supervielle',25,'Tope $15.000'],
+  ['Domingo','Carrefour','Carrefour Banco',15,'Sin tope'],
+  ['Domingo','Carrefour','Cuenta Digital Carrefour',10,'Sin tope'],
+  ['Domingo','Carrefour','Club LA NACIÓN',10,'Sin tope'],
+  ['Domingo','Disco','Santander (QR)',20,'Tope $25.000/mes'],
+  ['Domingo','Vea','Santander (QR)',20,'Tope $25.000/mes'],
+];
+
+// Fuel deals: [dia, estacion, servicio, descuento, tope, ideal]
+const FUEL_DEALS = [
+  ['Lunes','YPF','Galicia',15,'Tope $7.000','$50.000'],
+  ['Lunes','YPF','Brubank',15,'Tope $7.000','$50.000'],
+  ['Lunes','Shell','Galicia',15,'Tope $15.000/mes','$100.000'],
+  ['Lunes','Axion','Brubank Ultra',30,'Tope $6.000','$20.000'],
+  ['Lunes','Axion','Comafi',20,'Tope $10.000','$50.000'],
+  ['Lunes','Puma','Galicia',15,'Tope $7.000','$46.667'],
+  ['Martes','YPF','Macro',30,'Tope $25.000','$83.333'],
+  ['Martes','Shell','Clarín 365',10,'Tope $4.000/semana','$40.000'],
+  ['Martes','Axion','Brubank',10,'Sin tope','Variable'],
+  ['Martes','Makro','Hipotecario',25,'Tope $30.000/mes','Variable'],
+  ['Miércoles','YPF','Macro',30,'Tope $25.000','$83.333'],
+  ['Miércoles','YPF','MODO',20,'Tope $15.000','$75.000'],
+  ['Miércoles','Shell','Clarín 365',10,'Tope $4.000/semana','$40.000'],
+  ['Miércoles','Axion','Brubank Ultra',30,'Tope $6.000','$20.000'],
+  ['Miércoles','App Puma','Puma',10,'Tope $5.000','$50.000'],
+  ['Jueves','YPF','Patagonia',25,'Tope $15.000','$60.000'],
+  ['Jueves','Shell','Santander (QR)',15,'Tope $4.000','$40.000'],
+  ['Jueves','Axion','Patagonia',25,'Tope $15.000','$60.000'],
+  ['Jueves','Puma','Patagonia',25,'Tope $15.000','$60.000'],
+  ['Viernes','YPF','Nación',20,'Tope $10.000','$50.000'],
+  ['Viernes','Shell','Banco Nación',25,'Tope $13.000/mes','$52.000'],
+  ['Viernes','Shell','Credicoop',20,'Tope $6.000/semana','$30.000'],
+  ['Viernes','Axion','Nación',20,'Tope $15.000','$75.000'],
+  ['Viernes','Axion','Credicoop',20,'Tope $15.000','$75.000'],
+  ['Viernes','Puma','Credicoop',20,'Tope $15.000','$75.000'],
+  ['Viernes','Puma','Comafi',20,'Tope $15.000','$75.000'],
+  ['Sábado','YPF','Ciudad',10,'Tope $5.000','$50.000'],
+  ['Sábado','YPF','Supervielle (Jubilados)',10,'Tope $5.000','$50.000'],
+  ['Sábado','Shell','Banco Ciudad',10,'Tope $10.000/mes','$100.000'],
+  ['Sábado','Shell','Supervielle (Jubilados)',10,'Tope $10.000','$100.000'],
+  ['Sábado','Shell','Comafi',20,'Tope $15.000','$75.000'],
+];
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let selectedServices = JSON.parse(localStorage.getItem('cbServices') || '[]');
+let activeDay = getTodayDay();
+let activeDayFuel = getTodayDay();
+let activeTab = 'supermercados';
+
+function getTodayDay() {
+  const map = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+  return map[new Date().getDay()];
+}
+
+// ─── MODAL ──────────────────────────────────────────────────────────────────
+function buildChips(containerId, items, colorClass) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  items.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'chip' + (selectedServices.includes(item) ? ' ' + colorClass : '');
+    div.textContent = item;
+    div.onclick = () => toggleService(item, div, colorClass);
+    el.appendChild(div);
+  });
+}
+
+function toggleService(name, el, colorClass) {
+  if (selectedServices.includes(name)) {
+    selectedServices = selectedServices.filter(s => s !== name);
+    el.className = 'chip';
+  } else {
+    selectedServices.push(name);
+    el.className = 'chip ' + colorClass;
+  }
+  updateCount();
+}
+
+function updateCount() {
+  document.getElementById('count-selected').textContent = selectedServices.length;
+}
+
+function openModal() {
+  buildChips('chips-bancos', SERVICES.bancos, 'active');
+  buildChips('chips-billeteras', SERVICES.billeteras, 'active-green');
+  buildChips('chips-clubes', SERVICES.clubes, 'active-orange');
+  buildChips('chips-especiales', SERVICES.especiales, 'active');
+  updateCount();
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function clearSelection() {
+  selectedServices = [];
+  buildChips('chips-bancos', SERVICES.bancos, 'active');
+  buildChips('chips-billeteras', SERVICES.billeteras, 'active-green');
+  buildChips('chips-clubes', SERVICES.clubes, 'active-orange');
+  buildChips('chips-especiales', SERVICES.especiales, 'active');
+  updateCount();
+}
+
+function saveAndClose() {
+  localStorage.setItem('cbServices', JSON.stringify(selectedServices));
+  closeModal();
+  renderAll();
+}
+
+// close on overlay click
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+});
+
+// ─── PROFILE STRIP ──────────────────────────────────────────────────────────
+function renderProfileStrip() {
+  const strip = document.getElementById('profile-strip');
+  const badge = document.getElementById('personalized-badge');
+  const banner = document.getElementById('setup-banner');
+  const container = document.getElementById('profile-chips-container');
+
+  if (selectedServices.length === 0) {
+    strip.classList.remove('visible');
+    badge.classList.remove('visible');
+    banner.style.display = '';
+    return;
+  }
+
+  strip.classList.add('visible');
+  badge.classList.add('visible');
+  banner.style.display = 'none';
+
+  container.innerHTML = '';
+  selectedServices.slice(0, 8).forEach(s => {
+    const span = document.createElement('span');
+    span.className = 'profile-chip';
+    span.textContent = s;
+    container.appendChild(span);
+  });
+  if (selectedServices.length > 8) {
+    const span = document.createElement('span');
+    span.className = 'profile-chip';
+    span.textContent = `+${selectedServices.length - 8} más`;
+    container.appendChild(span);
+  }
+}
+
+// ─── DAY BUTTONS ────────────────────────────────────────────────────────────
+function buildDayButtons(containerId, activeRef, onSelect) {
+  const el = document.getElementById(containerId);
+  const today = getTodayDay();
+  el.innerHTML = '';
+  DAYS.forEach(d => {
+    const btn = document.createElement('div');
+    btn.className = 'day-btn' + (d === activeRef ? ' active' : '') + (d === today ? ' today' : '');
+    btn.textContent = d === today ? d + ' ✦' : d;
+    btn.onclick = () => {
+      el.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      onSelect(d);
+    };
+    el.appendChild(btn);
+  });
+}
+
+// ─── DEALS RENDERER ─────────────────────────────────────────────────────────
+function renderDeals() {
+  const container = document.getElementById('deals-container');
+  const dayDeals = DEALS.filter(d => d[0] === activeDay);
+
+  const isPersonal = deal => selectedServices.length > 0 && selectedServices.includes(deal[2]);
+  const personalDeals = dayDeals.filter(isPersonal).sort((a,b) => b[3]-a[3]);
+  const otherDeals = dayDeals.filter(d => !isPersonal(d)).sort((a,b) => b[3]-a[3]);
+
+  container.innerHTML = '';
+
+  if (selectedServices.length > 0 && personalDeals.length === 0) {
+    // No personal matches
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.innerHTML = `
+      <div class="icon">😕</div>
+      <p>Ninguna de tus tarjetas o servicios tiene descuento en supermercados este ${activeDay}.<br>
+      <small style="color:var(--text3)">Probá otro día o revisá tu perfil.</small></p>
+      <button onclick="openModal()">Editar mi perfil</button>
+    `;
+    container.appendChild(empty);
+  }
+
+  if (selectedServices.length > 0 && personalDeals.length > 0) {
+    const titleEl = document.createElement('div');
+    titleEl.className = 'section-title';
+    titleEl.innerHTML = `🎯 Promos para vos <span class="pill pill-personal">Con tus servicios</span>`;
+    container.appendChild(titleEl);
+
+    const grid = document.createElement('div');
+    grid.className = 'cards-grid';
+    personalDeals.forEach(d => grid.appendChild(makeCard(d, true)));
+    container.appendChild(grid);
+  }
+
+  if (otherDeals.length > 0) {
+    const titleEl = document.createElement('div');
+    titleEl.className = 'section-title';
+    titleEl.innerHTML = `🛒 Todas las promos del ${activeDay} <span class="pill pill-all">Completo</span>`;
+    container.appendChild(titleEl);
+
+    const grid = document.createElement('div');
+    grid.className = 'cards-grid';
+    otherDeals.forEach(d => grid.appendChild(makeCard(d, false)));
+    container.appendChild(grid);
+  }
+
+  if (dayDeals.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.innerHTML = `<div class="icon">🏖</div><p>No hay promos registradas para el ${activeDay}.</p>`;
+    container.appendChild(empty);
+  }
+}
+
+function makeCard(deal, isPersonal) {
+  const [dia, super_, servicio, pct, tope] = deal;
+  const card = document.createElement('div');
+  card.className = 'deal-card' + (isPersonal ? ' personal' : '');
+  card.innerHTML = `
+    ${isPersonal ? '<div class="personal-tag">✓ Tuyo</div>' : ''}
+    <div class="card-top">
+      <div class="card-market">${super_}</div>
+      <div class="card-pct">${pct}%</div>
+    </div>
+    <div class="card-service">con ${servicio}</div>
+    <div class="card-tope">Tope: ${tope}</div>
+  `;
+  return card;
+}
+
+// ─── FUEL RENDERER ──────────────────────────────────────────────────────────
+function renderFuel() {
+  const container = document.getElementById('fuel-container');
+  const dayFuel = FUEL_DEALS.filter(d => d[0] === activeDayFuel);
+  container.innerHTML = '';
+
+  if (dayFuel.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.innerHTML = `<div class="icon">⛽</div><p>Sin promos de combustible para el ${activeDayFuel}.</p>`;
+    container.appendChild(empty);
+    return;
+  }
+
+  const byStation = {};
+  dayFuel.forEach(d => {
+    if (!byStation[d[1]]) byStation[d[1]] = [];
+    byStation[d[1]].push(d);
+  });
+
+  const stationEmojis = { YPF:'🟡', Shell:'🔴', Axion:'🟠', Puma:'⚫', 'App Puma':'⚫' };
+
+  for (const [station, deals] of Object.entries(byStation)) {
+    const sec = document.createElement('div');
+    sec.className = 'fuel-section';
+
+    const personalDeals = selectedServices.length > 0
+      ? deals.filter(d => selectedServices.includes(d[2]))
+      : [];
+
+    sec.innerHTML = `
+      <div class="fuel-title">
+        <span class="fuel-emoji">${stationEmojis[station] || '⛽'}</span>
+        ${station}
+        ${personalDeals.length > 0 ? '<span class="pill pill-personal" style="font-size:.6rem">✓ Tenés promo aquí</span>' : ''}
+      </div>
+      <table class="fuel-table">
+        <thead><tr><th>Servicio</th><th>Descuento</th><th>Tope</th><th>Ticket Ideal</th></tr></thead>
+        <tbody>
+          ${deals.map(d => `
+            <tr class="${selectedServices.includes(d[2]) ? 'personal-row' : ''}">
+              <td>${d[2]}</td>
+              <td class="fuel-pct">${d[3]}%</td>
+              <td>${d[4]}</td>
+              <td>${d[5]}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+    container.appendChild(sec);
+  }
+}
+
+// ─── TABS ───────────────────────────────────────────────────────────────────
+function switchTab(tab, el) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-supermercados').style.display = tab === 'supermercados' ? '' : 'none';
+  document.getElementById('tab-combustibles').style.display = tab === 'combustibles' ? '' : 'none';
+}
+
+// ─── RENDER ALL ─────────────────────────────────────────────────────────────
+function renderAll() {
+  renderProfileStrip();
+  buildDayButtons('day-row', activeDay, d => { activeDay = d; renderDeals(); });
+  buildDayButtons('day-row-fuel', activeDayFuel, d => { activeDayFuel = d; renderFuel(); });
+  renderDeals();
+  renderFuel();
+}
+
+renderAll();
+</script>
+</body>
+</html>
